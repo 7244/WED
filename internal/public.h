@@ -7,6 +7,9 @@ open(
 ){
   this->LineList.Open();
   this->CursorList.Open();
+  if(LineHeight == 0){
+    __abort();
+  }
   this->LineHeight = LineHeight;
   this->LineWidth = LineWidth;
   this->LineLimit = LineLimit;
