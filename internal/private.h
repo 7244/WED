@@ -273,6 +273,11 @@ _IsLineMembersFit(
   uint32_t CharacterAmount, /* TOOD need type */
   WED_set_WidthType WidthAmount
 ){
+  /* needed. prevents infinite loop. */
+  if(CharacterAmount <= 1){
+    return 1;
+  }
+
   if(CharacterAmount > this->LineCharacterLimit){
     return 0;
   }
