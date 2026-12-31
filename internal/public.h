@@ -601,7 +601,7 @@ void DeleteCharacterFromCursorRight(CursorReference_t CursorReference){
                 NextLineReference,
                 NextLine->CharacterList.src,
                 LineReference,
-                CharacterReference
+                Cursor->FreeStyle.CharacterReference
               );
               _RemoveLine(NextLineReference);
             }
