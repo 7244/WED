@@ -317,6 +317,13 @@ void _SlideToNext(LineReference_t LineReference, _LineList_Node_t *LineNode){
   LineReference_t NextLineReference;
   _LineList_Node_t *NextLineNode;
   bool IsLoopEntered = !_IsLineFit(&LineNode->data);
+  if(IsLoopEntered && !LineNode->data.IsEndLine){
+    NextLineReference = LineNode->NextNodeReference;
+    _MoveAllCursors(
+      NextLineReference, this->LineList[NextLineReference].CharacterList.src,
+      LineReference, LineNode->data.CharacterList.GetNodeLast()
+    );
+  }
   while(!_IsLineFit(&LineNode->data)){
     if(LineNode->data.IsEndLine){
       /* if line has endline we need to create new line to slide */
@@ -365,9 +372,18 @@ void _LineSlideBackFromNext(
 ){
   Begin:
   CharacterReference_t NextCharacterReference = NextLineNode->data.CharacterList.GetNodeFirst();
+  if(
+    NextCharacterReference == NextLineNode->data.CharacterList.dst ||
+    _CanCharacterFitLine(&LineNode->data, &NextLineNode->data.CharacterList[NextCharacterReference])
+  ){
+    _MoveAllCursors(
+      NextLineReference, NextLineNode->data.CharacterList.src,
+      LineReference, LineNode->data.CharacterList.GetNodeLast()
+    );
+  }
+  NextCharacter:
+  NextCharacterReference = NextLineNode->data.CharacterList.GetNodeFirst();
   if(NextCharacterReference == NextLineNode->data.CharacterList.dst){
-    CharacterReference_t LastCharacterReference = LineNode->data.CharacterList.GetNodeLast();
-    _MoveAllCursors(NextLineReference, NextLineNode->data.CharacterList.src, LineReference, LastCharacterReference);
     bool IsEndLine = NextLineNode->data.IsEndLine;
     _RemoveLine(NextLineReference);
     if(IsEndLine){
@@ -384,12 +400,7 @@ void _LineSlideBackFromNext(
   _Character_t *NextCharacter = &NextCharacterNode->data;
   if(_CanCharacterFitLine(&LineNode->data, NextCharacter)){
     _MoveCharacterToEndOfLine(&NextLineNode->data, NextLineReference, NextCharacterReference, NextCharacter, &LineNode->data, LineReference);
-
-    /* TODO this only needed to be processed per line */
-    CharacterReference_t LastCharacterReference = LineNode->data.CharacterList.GetNodeLast();
-    _MoveAllCursors(NextLineReference, NextLineNode->data.CharacterList.src, LineReference, LastCharacterReference);
-
-    goto Begin;
+    goto NextCharacter;
   }
   if(NextLineNode->data.IsEndLine){
     return;
