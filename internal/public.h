@@ -998,6 +998,7 @@ void ConvertCursorToSelection(
       CharacterReference0,
       Character0
     );
+    Cursor->FreeStyle.PreferredWidth = -1;
     return;
   }
   else{
