@@ -38,8 +38,7 @@ struct _WED_P(t){
   #define BLL_set_declare_rest 1
   #define BLL_set_NodeData \
     WED_set_WidthType width; \
-    CharacterData_t data; \
-    CursorReference_t CursorReference;
+    CharacterData_t data;
   #include <BLL/BLL.h>
   typedef _CharacterList_NodeData_t _Character_t;
 

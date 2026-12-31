@@ -16,10 +16,9 @@ _MoveCharacterToBeginOfLine(
   CharacterReference_t dstCharacterReference = dstLine->CharacterList.NewNode();
   dstLine->CharacterList.linkNext(dstLine->CharacterList.src, dstCharacterReference);
   _Character_t *dstCharacter = &dstLine->CharacterList[dstCharacterReference];
-  dstCharacter->CursorReference.sic();
   _MoveAllCursors(
-    srcLineReference, srcCharacterReference, srcCharacter,
-    dstLineReference, dstCharacterReference, dstCharacter
+    srcLineReference, srcCharacterReference,
+    dstLineReference, dstCharacterReference
   );
   srcLine->TotalWidth -= srcCharacter->width;
   dstLine->TotalWidth += srcCharacter->width;
@@ -35,10 +34,9 @@ void _MoveCharacterToEndOfLine(
   CharacterReference_t dstCharacterReference = dstLine->CharacterList.NewNode();
   dstLine->CharacterList.linkPrev(dstLine->CharacterList.dst, dstCharacterReference);
   _Character_t *dstCharacter = &dstLine->CharacterList[dstCharacterReference];
-  dstCharacter->CursorReference.sic();
   _MoveAllCursors(
-    srcLineReference, srcCharacterReference, srcCharacter,
-    dstLineReference, dstCharacterReference, dstCharacter
+    srcLineReference, srcCharacterReference,
+    dstLineReference, dstCharacterReference
   );
   srcLine->TotalWidth -= srcCharacter->width;
   dstLine->TotalWidth += srcCharacter->width;
@@ -48,101 +46,68 @@ void _MoveCharacterToEndOfLine(
 }
 
 void _MoveCursorFreeStyle(
-  CursorReference_t CursorReference,
   Cursor_t *Cursor,
   LineReference_t dstLineReference,
-  CharacterReference_t dstCharacterReference,
-  _Character_t *dstCharacter
+  CharacterReference_t dstCharacterReference
 ){
-  _Line_t *srcLine = &this->LineList[Cursor->FreeStyle.LineReference];
-  _Character_t *srcCharacter = &srcLine->CharacterList[Cursor->FreeStyle.CharacterReference];
-  srcCharacter->CursorReference.sic();
-  if(dstCharacter->CursorReference.iic() == false){
-    /* there is already cursor what should we do? */
-    __abort();
-  }
-  dstCharacter->CursorReference = CursorReference;
   Cursor->FreeStyle.LineReference = dstLineReference;
   Cursor->FreeStyle.CharacterReference = dstCharacterReference;
 }
-void _MoveCursor_NoCleaning(
-  CursorReference_t CursorReference,
-  LineReference_t *srcLineReference, /* will be changed */
-  CharacterReference_t *srcCharacterReference, /* will be changed */
-  LineReference_t dstLineReference,
-  CharacterReference_t dstCharacterReference,
-  _Character_t *dstCharacter
-){
-  if(dstCharacter->CursorReference.iic() == false){
-    /* there is already cursor what should we do? */
-    __abort();
-  }
-  dstCharacter->CursorReference = CursorReference;
-  *srcLineReference = dstLineReference;
-  *srcCharacterReference = dstCharacterReference;
-}
 void _MoveCursorSelection(
-  CursorReference_t CursorReference,
-  LineReference_t *srcLineReference, /* will be changed */
-  CharacterReference_t *srcCharacterReference, /* will be changed */
-  _Character_t *srcCharacter,
+  Cursor_t *Cursor,
   LineReference_t dstLineReference,
-  CharacterReference_t dstCharacterReference,
-  _Character_t *dstCharacter
+  CharacterReference_t dstCharacterReference
 ){
-  srcCharacter->CursorReference.sic();
-  _MoveCursor_NoCleaning(
-    CursorReference,
-    srcLineReference,
-    srcCharacterReference,
-    dstLineReference,
-    dstCharacterReference,
-    dstCharacter
-  );
+  Cursor->Selection.LineReference[1] = dstLineReference;
+  Cursor->Selection.CharacterReference[1] = dstCharacterReference;
+  if(
+    Cursor->Selection.LineReference[0] == dstLineReference &&
+    Cursor->Selection.CharacterReference[0] == dstCharacterReference
+  ){
+    _CursorConvertSelectionToFreeStyle(Cursor, 0);
+  }
 }
 
-/* future implement that moves all cursors source to destination */
-/* safe to call when source doesnt have cursor too */
 void _MoveAllCursors(
   LineReference_t srcLineReference,
   CharacterReference_t srcCharacterReference,
-  _Character_t *srcCharacter,
   LineReference_t dstLineReference,
-  CharacterReference_t dstCharacterReference,
-  _Character_t *dstCharacter
+  CharacterReference_t dstCharacterReference
 ){
-  CursorReference_t CursorReference = srcCharacter->CursorReference;
-  if(CursorReference.iic() == true){
-    /* source doesnt have any cursor */
-    return;
-  }
-  srcCharacter->CursorReference.sic();
-  if(dstCharacter->CursorReference.iic() == false){
-    /* there is already cursor what should we do? */
-    __abort();
-  }
-  dstCharacter->CursorReference = CursorReference;
-  Cursor_t *Cursor = &this->CursorList[CursorReference];
-  switch(Cursor->type){
-    case CursorType::FreeStyle:{
-      Cursor->FreeStyle.LineReference = dstLineReference;
-      Cursor->FreeStyle.CharacterReference = dstCharacterReference;
-      break;
-    }
-    case CursorType::Selection:{
-      if(
-        Cursor->Selection.LineReference[0] == srcLineReference &&
-        Cursor->Selection.CharacterReference[0] == srcCharacterReference
-      ){
-        Cursor->Selection.LineReference[0] = dstLineReference;
-        Cursor->Selection.CharacterReference[0] = dstCharacterReference;
+  CursorReference_t CursorReference = this->CursorList.GetNodeFirst();
+  while(CursorReference != this->CursorList.dst){
+    _CursorList_Node_t *CursorNode = this->CursorList.GetNodeByReference(CursorReference);
+    Cursor_t *Cursor = &CursorNode->data;
+    switch(Cursor->type){
+      case CursorType::FreeStyle:{
+        if(
+          Cursor->FreeStyle.LineReference == srcLineReference &&
+          Cursor->FreeStyle.CharacterReference == srcCharacterReference
+        ){
+          _MoveCursorFreeStyle(Cursor, dstLineReference, dstCharacterReference);
+        }
+        break;
       }
-      else{
-        Cursor->Selection.LineReference[1] = dstLineReference;
-        Cursor->Selection.CharacterReference[1] = dstCharacterReference;
+      case CursorType::Selection:{
+        for(uint32_t i = 0; i < 2; i++){
+          if(
+            Cursor->Selection.LineReference[i] == srcLineReference &&
+            Cursor->Selection.CharacterReference[i] == srcCharacterReference
+          ){
+            Cursor->Selection.LineReference[i] = dstLineReference;
+            Cursor->Selection.CharacterReference[i] = dstCharacterReference;
+          }
+        }
+        if(
+          Cursor->Selection.LineReference[0] == Cursor->Selection.LineReference[1] &&
+          Cursor->Selection.CharacterReference[0] == Cursor->Selection.CharacterReference[1]
+        ){
+          _CursorConvertSelectionToFreeStyle(Cursor, 0);
+        }
+        break;
       }
-      break;
     }
+    CursorReference = CursorNode->NextNodeReference;
   }
 }
 
@@ -153,8 +118,7 @@ void _RemoveCharacter_Safe(
   _Character_t *Character
 ){
   CharacterReference_t dstCharacterReference = Line->CharacterList.GetNodeByReference(CharacterReference)->PrevNodeReference;
-  _Character_t *dstCharacter = &Line->CharacterList[dstCharacterReference];
-  _MoveAllCursors(LineReference, CharacterReference, Character, LineReference, dstCharacterReference, dstCharacter);
+  _MoveAllCursors(LineReference, CharacterReference, LineReference, dstCharacterReference);
 
   Line->TotalWidth -= Character->width;
   Line->CharacterList.unlrec(CharacterReference);
@@ -283,8 +247,6 @@ bool _OpenExtraLine(
     NextLine->IsEndLine = 0;
   }
   NextLine->CharacterList.Open();
-  _Character_t *GodCharacter = &NextLine->CharacterList[NextLine->CharacterList.src];
-  GodCharacter->CursorReference.sic();
   if(this->LineList.Usage() > this->LineLimit){
     LineReference_t LastLineReference = this->LineList.GetNodeLast();
     _LineList_Node_t *LastLineNode = this->LineList.GetNodeByReference(LastLineReference);
@@ -296,13 +258,10 @@ bool _OpenExtraLine(
     LastPrevLine->IsEndLine = 1;
 
     CharacterReference_t LastPrevLineLastCharacterReference = LastPrevLine->CharacterList.GetNodeLast();
-    _Character_t *LastPrevLineLastCharacter = &LastPrevLine->CharacterList[LastPrevLineLastCharacterReference];
     CharacterReference_t LastLineCharacterReference = LastLine->CharacterList.src;
     while(LastLineCharacterReference != LastLine->CharacterList.dst){
-      _CharacterList_Node_t *LastLineCharacterNode = LastLine->CharacterList.GetNodeByReference(LastLineCharacterReference);
-      _Character_t *LastLineCharacter = &LastLineCharacterNode->data;
-      _MoveAllCursors(LastLineReference, LastLineCharacterReference, LastLineCharacter, LastPrevLineReference, LastPrevLineLastCharacterReference, LastPrevLineLastCharacter);
-      LastLineCharacterReference = LastLineCharacterNode->NextNodeReference;
+      _MoveAllCursors(LastLineReference, LastLineCharacterReference, LastPrevLineReference, LastPrevLineLastCharacterReference);
+      LastLineCharacterReference = LastLine->CharacterList.GetNodeByReference(LastLineCharacterReference)->NextNodeReference;
     }
     _RemoveLine(LastLineReference);
   }
@@ -363,11 +322,10 @@ void _SlideToNext(LineReference_t LineReference, _LineList_Node_t *LineNode){
       /* if line has endline we need to create new line to slide */
       if(_OpenExtraLine(LineReference, &NextLineReference, &NextLineNode)){
         CharacterReference_t dstCharacterReference = _LastCharacterReferenceThatFitsToLine(LineReference);
-        _Character_t *dstCharacter = &LineNode->data.CharacterList[dstCharacterReference];
         CharacterReference_t srcCharacterReference = LineNode->data.CharacterList.GetNodeLast();
         do{
           _CharacterList_Node_t *srcCharacterNode = LineNode->data.CharacterList.GetNodeByReference(srcCharacterReference);
-          _MoveAllCursors(LineReference, srcCharacterReference, &srcCharacterNode->data, LineReference, dstCharacterReference, dstCharacter);
+          _MoveAllCursors(LineReference, srcCharacterReference, LineReference, dstCharacterReference);
           CharacterReference_t srcCharacterReference_temp = srcCharacterNode->PrevNodeReference;
           _RemoveCharacter_Unsafe(&LineNode->data, srcCharacterReference, &srcCharacterNode->data);
           srcCharacterReference = srcCharacterReference_temp;
@@ -409,10 +367,7 @@ void _LineSlideBackFromNext(
   CharacterReference_t NextCharacterReference = NextLineNode->data.CharacterList.GetNodeFirst();
   if(NextCharacterReference == NextLineNode->data.CharacterList.dst){
     CharacterReference_t LastCharacterReference = LineNode->data.CharacterList.GetNodeLast();
-    _Character_t *LastCharacter = &LineNode->data.CharacterList[LastCharacterReference];
-    NextCharacterReference = NextLineNode->data.CharacterList.src;
-    _Character_t *NextCharacter = &NextLineNode->data.CharacterList[NextCharacterReference];
-    _MoveAllCursors(NextLineReference, NextCharacterReference, NextCharacter, LineReference, LastCharacterReference, LastCharacter);
+    _MoveAllCursors(NextLineReference, NextLineNode->data.CharacterList.src, LineReference, LastCharacterReference);
     bool IsEndLine = NextLineNode->data.IsEndLine;
     _RemoveLine(NextLineReference);
     if(IsEndLine){
@@ -432,11 +387,7 @@ void _LineSlideBackFromNext(
 
     /* TODO this only needed to be processed per line */
     CharacterReference_t LastCharacterReference = LineNode->data.CharacterList.GetNodeLast();
-    _Character_t *LastCharacter = &LineNode->data.CharacterList[LastCharacterReference];
-    NextCharacterReference = NextLineNode->data.CharacterList.src;
-    NextCharacterNode = NextLineNode->data.CharacterList.GetNodeByReference(NextCharacterReference);
-    NextCharacter = &NextCharacterNode->data;
-    _MoveAllCursors(NextLineReference, NextCharacterReference, NextCharacter, LineReference, LastCharacterReference, LastCharacter);
+    _MoveAllCursors(NextLineReference, NextLineNode->data.CharacterList.src, LineReference, LastCharacterReference);
 
     goto Begin;
   }
@@ -492,8 +443,7 @@ void _CursorIsTriggered(Cursor_t *Cursor){
 void _GetCharacterFromLineByWidth(
   _Line_t *Line,
   uint32_t Width,
-  CharacterReference_t *pCharacterReference,
-  _Character_t **pCharacter
+  CharacterReference_t *pCharacterReference
 ){
   uint32_t iWidth = 0;
   CharacterReference_t CharacterReference = Line->CharacterList.src;
@@ -501,7 +451,6 @@ void _GetCharacterFromLineByWidth(
     CharacterReference_t NextCharacterReference = Line->CharacterList.GetNodeByReference(CharacterReference)->NextNodeReference;
     if(NextCharacterReference == Line->CharacterList.dst){
       /* lets return Character */
-      *pCharacter = &Line->CharacterList[CharacterReference];
       *pCharacterReference = CharacterReference;
       return;
     }
@@ -513,13 +462,11 @@ void _GetCharacterFromLineByWidth(
         uint32_t NextDiff = iWidth + NextCharacter->width - Width;
         if(CurrentDiff <= NextDiff){
           /* lets return Character */
-          *pCharacter = &Line->CharacterList[CharacterReference];
           *pCharacterReference = CharacterReference;
           return;
         }
         else{
           /* lets return NextCharacter */
-          *pCharacter = NextCharacter;
           *pCharacterReference = NextCharacterReference;
           return;
         }
@@ -570,36 +517,27 @@ void _CalculatePreferredWidthIfNeeded(
 }
 
 void _CursorConvertFreeStyleToSelection(
-  CursorReference_t CursorReference,
   Cursor_t *Cursor,
   LineReference_t LineReference,
-  _Line_t *Line,
   CharacterReference_t CharacterReference,
-  _Character_t *Character,
   uint32_t PreferredWidth
 ){
+  if(
+    Cursor->FreeStyle.LineReference == LineReference &&
+    Cursor->FreeStyle.CharacterReference == CharacterReference
+  ){
+    return;
+  }
   Cursor->type = CursorType::Selection;
   Cursor->Selection.PreferredWidth = PreferredWidth;
   Cursor->Selection.LineReference[0] = Cursor->FreeStyle.LineReference;
   Cursor->Selection.CharacterReference[0] = Cursor->FreeStyle.CharacterReference;
   Cursor->Selection.LineReference[1] = LineReference;
   Cursor->Selection.CharacterReference[1] = CharacterReference;
-  if(Character->CursorReference.iic() == false){
-    /* what will happen to cursor? */
-    __abort();
-  }
-  Character->CursorReference = CursorReference;
 }
 
 void _CursorConvertSelectionToFreeStyle(Cursor_t *Cursor, bool Direction){
   Cursor->type = CursorType::FreeStyle;
-  {
-    LineReference_t LineReference = Cursor->Selection.LineReference[Direction ^ 1];
-    _Line_t *Line = &this->LineList[LineReference];
-    CharacterReference_t CharacterReference = Cursor->Selection.CharacterReference[Direction ^ 1];
-    _Character_t *Character = &Line->CharacterList[CharacterReference];
-    Character->CursorReference.sic();
-  }
   LineReference_t LineReference = Cursor->Selection.LineReference[Direction];
   CharacterReference_t CharacterReference = Cursor->Selection.CharacterReference[Direction];
   uint32_t PreferredWidth = Cursor->Selection.PreferredWidth;
@@ -645,20 +583,16 @@ void _CursorDeleteSelectedAndMakeCursorFreeStyle(Cursor_t *Cursor){
   }
   CharacterReference_t CharacterReference0 = Cursor->Selection.CharacterReference[Direction];
   CharacterReference_t CharacterReference = Cursor->Selection.CharacterReference[Direction ^ 1];
-  _Line_t *Line0 = &this->LineList[LineReference0];
   _CursorConvertSelectionToFreeStyle(Cursor, Direction);
   while(1){
     _LineList_Node_t *LineNode = this->LineList.GetNodeByReference(LineReference);
     _Line_t *Line = &LineNode->data;
     _Character_t *Character = &Line->CharacterList[CharacterReference];
-    _Character_t *Character0 = &Line0->CharacterList[CharacterReference0];
     _MoveAllCursors(
       LineReference,
       CharacterReference,
-      Character,
       LineReference0,
-      CharacterReference0,
-      Character0
+      CharacterReference0
     );
     LineReference_t dstLineReference;
     _Line_t *dstLine;
@@ -688,15 +622,11 @@ void _CursorDeleteSelectedAndMakeCursorFreeStyle(Cursor_t *Cursor){
       if(dstLine->IsEndLine == 1){
         if(dstLine->CharacterList.Usage() == 0){
           /* lets delete line */
-          _Character_t *srcGodCharacter = &Line->CharacterList[Line->CharacterList.src];
-          _Character_t *dstGodCharacter = &dstLine->CharacterList[dstLine->CharacterList.src];
           _MoveAllCursors(
             dstLineReference,
             dstCharacterReference,
-            dstGodCharacter,
             LineReference,
-            CharacterReference,
-            srcGodCharacter
+            CharacterReference
           );
           _RemoveLine(dstLineReference);
           if(dstLineReference == LineReference0 && dstCharacterReference == CharacterReference0){
