@@ -80,6 +80,9 @@ GetCharacterIndexByCharacterReference(
   auto Line = &this->LineList[LineReference];
   uint32_t r = 0;
   while(StartCharacterReference != CharacterReference){
+    if(StartCharacterReference == Line->CharacterList.dst){
+      __abort();
+    }
     StartCharacterReference = Line->CharacterList.GetNodeByReference(StartCharacterReference)->NextNodeReference;
     r++;
   }
@@ -93,7 +96,8 @@ GetCharacterIndexByCharacterReference(
   return GetCharacterIndexByCharacterReference(
     LineReference,
     CharacterReference,
-    this->LineList[LineReference].CharacterList.GetNodeFirst());
+    this->LineList[LineReference].CharacterList.src
+  );
 }
 
 void
