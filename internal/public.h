@@ -97,9 +97,6 @@ void
 EndLine(
   CursorReference_t CursorReference
 ){
-  if(this->LineList.Usage() == this->LineLimit){
-    return;
-  }
   Cursor_t *Cursor = &this->CursorList[CursorReference];
   _CursorIsTriggered(Cursor);
   switch(Cursor->type){
@@ -112,53 +109,49 @@ EndLine(
     }
   }
   LineReference_t LineReference = Cursor->FreeStyle.LineReference;
+  if(Cursor->FreeStyle.CharacterReference == this->LineList[LineReference].CharacterList.src){
+    LineReference_t PrevLineReference = this->LineList.GetNodeByReference(LineReference)->PrevNodeReference;
+    if(PrevLineReference != this->LineList.src && this->LineList[PrevLineReference].IsEndLine == 0){
+      this->LineList[PrevLineReference].IsEndLine = 1;
+      return;
+    }
+  }
+  if(
+    this->LineList[LineReference].IsEndLine == 0 &&
+    Cursor->FreeStyle.CharacterReference == this->LineList[LineReference].CharacterList.GetNodeLast()
+  ){
+    LineReference_t NextLineReference = this->LineList.GetNodeByReference(LineReference)->NextNodeReference;
+    this->LineList[LineReference].IsEndLine = 1;
+    _MoveCursorFreeStyle(Cursor, NextLineReference, this->LineList[NextLineReference].CharacterList.src);
+    return;
+  }
+  if(this->LineList.Usage() == this->LineLimit){
+    return;
+  }
   LineReference_t NextLineReference = this->LineList.NewNode();
+  this->LineList.linkNext(LineReference, NextLineReference);
   _Line_t *Line = &this->LineList[LineReference];
-  if(Line->IsEndLine == 0){
-    Line->IsEndLine = 1;
-    this->LineList.linkNext(LineReference, NextLineReference);
-    _LineList_Node_t *NextLineNode = this->LineList.GetNodeByReference(NextLineReference);
-    _Line_t *NextLine = &NextLineNode->data;
-    NextLine->TotalWidth = 0;
-    NextLine->IsEndLine = 0;
-    NextLine->CharacterList.Open();
-    CharacterReference_t CharacterReference = Line->CharacterList.GetNodeByReference(Cursor->FreeStyle.CharacterReference)->NextNodeReference;
-    while(CharacterReference != Line->CharacterList.dst){
-      _Character_t *Character = &Line->CharacterList[CharacterReference];
-      _MoveCharacterToEndOfLine(
-        Line,
-        LineReference,
-        CharacterReference,
-        Character,
-        NextLine,
-        NextLineReference
-      );
-      CharacterReference = Line->CharacterList.GetNodeByReference(Cursor->FreeStyle.CharacterReference)->NextNodeReference;
-    }
-    _MoveCursorFreeStyle(Cursor, NextLineReference, NextLine->CharacterList.src);
-    _LineIsDecreased(NextLineReference, NextLineNode);
+  _LineList_Node_t *NextLineNode = this->LineList.GetNodeByReference(NextLineReference);
+  _Line_t *NextLine = &NextLineNode->data;
+  NextLine->TotalWidth = 0;
+  NextLine->IsEndLine = Line->IsEndLine;
+  NextLine->CharacterList.Open();
+  Line->IsEndLine = 1;
+  CharacterReference_t CharacterReference = Line->CharacterList.GetNodeByReference(Cursor->FreeStyle.CharacterReference)->NextNodeReference;
+  while(CharacterReference != Line->CharacterList.dst){
+    _Character_t *Character = &Line->CharacterList[CharacterReference];
+    _MoveCharacterToEndOfLine(
+      Line,
+      LineReference,
+      CharacterReference,
+      Character,
+      NextLine,
+      NextLineReference
+    );
+    CharacterReference = Line->CharacterList.GetNodeByReference(Cursor->FreeStyle.CharacterReference)->NextNodeReference;
   }
-  else{
-    this->LineList.linkNext(LineReference, NextLineReference);
-    _Line_t *NextLine = &this->LineList[NextLineReference];
-    NextLine->TotalWidth = 0;
-    NextLine->IsEndLine = 1;
-    NextLine->CharacterList.Open();
-    CharacterReference_t CharacterReference = Line->CharacterList.GetNodeByReference(Cursor->FreeStyle.CharacterReference)->NextNodeReference;
-    while(CharacterReference != Line->CharacterList.dst){
-      _Character_t *Character = &Line->CharacterList[CharacterReference];
-      _MoveCharacterToEndOfLine(
-        Line,
-        LineReference,
-        CharacterReference,
-        Character,
-        NextLine,
-        NextLineReference
-      );
-      CharacterReference = Line->CharacterList.GetNodeByReference(Cursor->FreeStyle.CharacterReference)->NextNodeReference;
-    }
-    _MoveCursorFreeStyle(Cursor, NextLineReference, NextLine->CharacterList.src);
-  }
+  _MoveCursorFreeStyle(Cursor, NextLineReference, NextLine->CharacterList.src);
+  _LineIsDecreased(NextLineReference, NextLineNode);
 }
 
 void MoveCursorFreeStyleToLeft(CursorReference_t CursorReference){
