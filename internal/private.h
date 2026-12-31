@@ -16,14 +16,13 @@ _MoveCharacterToBeginOfLine(
   CharacterReference_t dstCharacterReference = dstLine->CharacterList.NewNode();
   dstLine->CharacterList.linkNext(dstLine->CharacterList.src, dstCharacterReference);
   _Character_t *dstCharacter = &dstLine->CharacterList[dstCharacterReference];
-  if(srcCharacter->CursorReference.iic() == false){
-    Cursor_t *Cursor = &this->CursorList[srcCharacter->CursorReference];
-    Cursor->FreeStyle.CharacterReference = dstCharacterReference;
-    Cursor->FreeStyle.LineReference = dstLineReference;
-  }
+  dstCharacter->CursorReference.sic();
+  _MoveAllCursors(
+    srcLineReference, srcCharacterReference, srcCharacter,
+    dstLineReference, dstCharacterReference, dstCharacter
+  );
   srcLine->TotalWidth -= srcCharacter->width;
   dstLine->TotalWidth += srcCharacter->width;
-  dstCharacter->CursorReference = srcCharacter->CursorReference;
   dstCharacter->width = srcCharacter->width;
   dstCharacter->data = srcCharacter->data;
   srcLine->CharacterList.unlrec(srcCharacterReference);
@@ -36,14 +35,13 @@ void _MoveCharacterToEndOfLine(
   CharacterReference_t dstCharacterReference = dstLine->CharacterList.NewNode();
   dstLine->CharacterList.linkPrev(dstLine->CharacterList.dst, dstCharacterReference);
   _Character_t *dstCharacter = &dstLine->CharacterList[dstCharacterReference];
-  if(srcCharacter->CursorReference.iic() == false){
-    Cursor_t *Cursor = &this->CursorList[srcCharacter->CursorReference];
-    Cursor->FreeStyle.CharacterReference = dstCharacterReference;
-    Cursor->FreeStyle.LineReference = dstLineReference;
-  }
+  dstCharacter->CursorReference.sic();
+  _MoveAllCursors(
+    srcLineReference, srcCharacterReference, srcCharacter,
+    dstLineReference, dstCharacterReference, dstCharacter
+  );
   srcLine->TotalWidth -= srcCharacter->width;
   dstLine->TotalWidth += srcCharacter->width;
-  dstCharacter->CursorReference = srcCharacter->CursorReference;
   dstCharacter->width = srcCharacter->width;
   dstCharacter->data = srcCharacter->data;
   srcLine->CharacterList.unlrec(srcCharacterReference);
