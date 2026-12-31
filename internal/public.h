@@ -765,8 +765,8 @@ void DeleteCharacterFromCursorRight(CursorReference_t CursorReference){
           _LineList_Node_t *NextLineNode = this->LineList.GetNodeByReference(NextLineReference);
           _Line_t *NextLine = &NextLineNode->data;
           CharacterReference = NextLine->CharacterList.GetNodeFirst();
-          _Character_t *Character = &Line->CharacterList[CharacterReference];
-          _RemoveCharacter_Safe(LineReference, Line, CharacterReference, Character);
+          _Character_t *Character = &NextLine->CharacterList[CharacterReference];
+          _RemoveCharacter_Safe(NextLineReference, NextLine, CharacterReference, Character);
           _LineIsDecreased(NextLineReference, NextLineNode);
         }
       }
