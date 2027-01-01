@@ -1,5 +1,3 @@
-#pragma once
-
 #ifndef WED_set_Prefix
   #error set Prefix
 #endif
