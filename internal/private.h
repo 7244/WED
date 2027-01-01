@@ -483,19 +483,16 @@ void _CursorIsTriggered(Cursor_t *Cursor){
   }
 }
 
-void _GetCharacterFromLineByWidth(
+CharacterReference_t _GetCharacterFromLineByWidth(
   _Line_t *Line,
-  uint32_t Width,
-  CharacterReference_t *pCharacterReference
+  uint32_t Width
 ){
   uint32_t iWidth = 0;
   CharacterReference_t CharacterReference = Line->CharacterList.src;
   while(1){
     CharacterReference_t NextCharacterReference = Line->CharacterList.GetNodeByReference(CharacterReference)->NextNodeReference;
     if(NextCharacterReference == Line->CharacterList.dst){
-      /* lets return Character */
-      *pCharacterReference = CharacterReference;
-      return;
+      return CharacterReference;
     }
     else{
       _Character_t *NextCharacter = &Line->CharacterList[NextCharacterReference];
@@ -504,14 +501,10 @@ void _GetCharacterFromLineByWidth(
         uint32_t CurrentDiff = Width - iWidth;
         uint32_t NextDiff = iWidth + NextCharacter->width - Width;
         if(CurrentDiff <= NextDiff){
-          /* lets return Character */
-          *pCharacterReference = CharacterReference;
-          return;
+          return CharacterReference;
         }
         else{
-          /* lets return NextCharacter */
-          *pCharacterReference = NextCharacterReference;
-          return;
+          return NextCharacterReference;
         }
       }
       else{
