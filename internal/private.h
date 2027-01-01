@@ -297,13 +297,8 @@ bool _OpenExtraLine(
   auto NextLine = &(*NextLineNode)->data;
   NextLine->TotalWidth = 0;
   auto Line = &LineList[LineReference];
-  if(Line->IsEndLine){
-    Line->IsEndLine = 0;
-    NextLine->IsEndLine = 1;
-  }
-  else{
-    NextLine->IsEndLine = 0;
-  }
+  NextLine->IsEndLine = Line->IsEndLine;
+  Line->IsEndLine = 0;
   NextLine->CharacterList.Open();
   if(LineList.Usage() > LineLimit){
     auto LastLineReference = LineList.GetNodeLast();
