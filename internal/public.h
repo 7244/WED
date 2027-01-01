@@ -53,50 +53,18 @@ GetLineReferenceByLineIndex(
   return LineReference;
 }
 
-/* O(LineReference) */
-uint32_t
-GetLineIndexByLineReference(
-  LineReference_t LineReference,
-  LineReference_t StartLineReference
-){
-  uint32_t r = 0;
-  while(StartLineReference != LineReference){
-    StartLineReference = this->LineList.GetNodeByReference(StartLineReference)->NextNodeReference;
-    r++;
-  }
-  return r;
-}
 uint32_t
 GetLineIndexByLineReference(
   LineReference_t LineReference
 ){
-  return GetLineIndexByLineReference(LineReference, this->LineList.GetNodeFirst());
-}
-
-/* O(LineReference) */
-uint32_t
-GetCharacterIndexByCharacterReference(
-  LineReference_t LineReference,
-  CharacterReference_t CharacterReference,
-  CharacterReference_t StartCharacterReference
-){
-  auto Line = &this->LineList[LineReference];
-  uint32_t r = 0;
-  while(StartCharacterReference != CharacterReference){
-    if(StartCharacterReference == Line->CharacterList.dst){
-      __abort();
-    }
-    StartCharacterReference = Line->CharacterList.GetNodeByReference(StartCharacterReference)->NextNodeReference;
-    r++;
-  }
-  return r;
+  return _GetLineIndexByLineReference(LineReference, this->LineList.GetNodeFirst());
 }
 uint32_t
 GetCharacterIndexByCharacterReference(
   LineReference_t LineReference,
   CharacterReference_t CharacterReference
 ){
-  return GetCharacterIndexByCharacterReference(
+  return _GetCharacterIndexByCharacterReference(
     LineReference,
     CharacterReference,
     this->LineList[LineReference].CharacterList.src

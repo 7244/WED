@@ -221,6 +221,33 @@ bool _GetLineAndCharacterOfRight(
   }
 }
 
+uint32_t
+_GetLineIndexByLineReference(
+  LineReference_t LineReference,
+  LineReference_t StartLineReference
+){
+  uint32_t r = 0;
+  while(StartLineReference != LineReference){
+    StartLineReference = this->LineList.GetNodeByReference(StartLineReference)->NextNodeReference;
+    r++;
+  }
+  return r;
+}
+uint32_t
+_GetCharacterIndexByCharacterReference(
+  LineReference_t LineReference,
+  CharacterReference_t CharacterReference,
+  CharacterReference_t StartCharacterReference
+){
+  auto Line = &this->LineList[LineReference];
+  uint32_t r = 0;
+  while(StartCharacterReference != CharacterReference){
+    StartCharacterReference = Line->CharacterList.GetNodeByReference(StartCharacterReference)->NextNodeReference;
+    r++;
+  }
+  return r;
+}
+
 /* this function able to change this->LineList pointers */
 /* returns 0 if success */
 bool _OpenExtraLine(
