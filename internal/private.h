@@ -733,10 +733,7 @@ void _CursorDeleteSelectedAndMakeCursorFreeStyle(Cursor_t *Cursor){
         }
       }
     }
-    if(LineReference != dstLineReference){
-      /* we got other line */
-      LineReference = dstLineReference;
-    }
+    LineReference = dstLineReference;
     CharacterReference = dstCharacterReference;
   }
 }
