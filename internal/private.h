@@ -286,10 +286,11 @@ bool _OpenExtraLine(
   LineReference_t *NextLineReference,
   _LineList_Node_t **NextLineNode
 ){
-  if(LineList.Usage() == LineLimit){
-    if(LineList.GetNodeLast() == LineReference){
-      return 1;
-    }
+  if(
+    LineList.Usage() == LineLimit &&
+    LineList.GetNodeLast() == LineReference
+  ){
+    return 1;
   }
   *NextLineReference = LineList.NewNode();
   LineList.linkNext(LineReference, *NextLineReference);
