@@ -12,6 +12,9 @@ open(
   }
   this->LineHeight = LineHeight;
   this->LineWidth = LineWidth;
+  if(LineLimit == 0){
+    __abort();
+  }
   this->LineLimit = LineLimit;
   this->LineCharacterLimit = LineCharacterLimit;
 
