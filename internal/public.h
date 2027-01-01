@@ -685,21 +685,13 @@ void ConvertCursorToSelection(
   CharacterReference_t CharacterReference1
 ){
   auto Cursor = &CursorList[CursorReference];
-  if(LineReference0 == LineReference1 && CharacterReference0 == CharacterReference1){
-    /* source and destination is same */
-    Cursor->type = CursorType::FreeStyle;
-    Cursor->FreeStyle.LineReference = LineReference0;
-    Cursor->FreeStyle.CharacterReference = CharacterReference0;
-    Cursor->FreeStyle.PreferredWidth = -1;
-  }
-  else{
-    Cursor->type = CursorType::Selection;
-    Cursor->Selection.LineReference[0] = LineReference0;
-    Cursor->Selection.CharacterReference[0] = CharacterReference0;
-    Cursor->Selection.LineReference[1] = LineReference1;
-    Cursor->Selection.CharacterReference[1] = CharacterReference1;
-    Cursor->Selection.PreferredWidth = -1;
-  }
+  Cursor->type = CursorType::Selection;
+  Cursor->Selection.LineReference[0] = LineReference0;
+  Cursor->Selection.CharacterReference[0] = CharacterReference0;
+  Cursor->Selection.LineReference[1] = LineReference1;
+  Cursor->Selection.CharacterReference[1] = CharacterReference1;
+  Cursor->Selection.PreferredWidth = -1;
+  _CursorConvertEmptySelectionToFreeStyle(Cursor);
 }
 
 CursorReference_t

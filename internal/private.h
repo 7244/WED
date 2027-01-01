@@ -53,6 +53,32 @@ void _MoveCursorFreeStyle(
   Cursor->FreeStyle.LineReference = dstLineReference;
   Cursor->FreeStyle.CharacterReference = dstCharacterReference;
 }
+/* begin of line after wrap is same position as end of previous line */
+void _BeginOfWrapToPrevLine(
+  LineReference_t *LineReference,
+  CharacterReference_t *CharacterReference
+){
+  while(*CharacterReference == LineList[*LineReference].CharacterList.src){
+    auto PrevLineReference = LineList.GetNodeByReference(*LineReference)->PrevNodeReference;
+    if(PrevLineReference == LineList.src || LineList[PrevLineReference].IsEndLine){
+      return;
+    }
+    *LineReference = PrevLineReference;
+    *CharacterReference = LineList[PrevLineReference].CharacterList.GetNodeLast();
+  }
+}
+void _CursorConvertEmptySelectionToFreeStyle(Cursor_t *Cursor){
+  auto Selection = Cursor->Selection;
+  for(auto i = 2; i--;){
+    _BeginOfWrapToPrevLine(&Selection.LineReference[i], &Selection.CharacterReference[i]);
+  }
+  if(
+    Selection.LineReference[0] == Selection.LineReference[1] &&
+    Selection.CharacterReference[0] == Selection.CharacterReference[1]
+  ){
+    _CursorConvertSelectionToFreeStyle(Cursor, 1);
+  }
+}
 void _MoveCursorSelection(
   Cursor_t *Cursor,
   LineReference_t dstLineReference,
@@ -60,12 +86,7 @@ void _MoveCursorSelection(
 ){
   Cursor->Selection.LineReference[1] = dstLineReference;
   Cursor->Selection.CharacterReference[1] = dstCharacterReference;
-  if(
-    Cursor->Selection.LineReference[0] == dstLineReference &&
-    Cursor->Selection.CharacterReference[0] == dstCharacterReference
-  ){
-    _CursorConvertSelectionToFreeStyle(Cursor, 0);
-  }
+  _CursorConvertEmptySelectionToFreeStyle(Cursor);
 }
 
 void _MoveAllCursors(
@@ -150,6 +171,10 @@ bool _GetLineAndCharacterOfLeft(
       *dstLineReference = PrevLineReference;
       *dstLine = PrevLine;
       *dstCharacterReference = PrevLine->CharacterList.GetNodeLast();
+      if(!PrevLine->IsEndLine){
+        /* line is wrapped. there is no endline to pass so pass last character */
+        *dstCharacterReference = PrevLine->CharacterList.GetNodeByReference(*dstCharacterReference)->PrevNodeReference;
+      }
       return 0;
     }
     else{
@@ -205,7 +230,13 @@ bool _GetLineAndCharacterOfRight(
       auto NextLine = &LineList[NextLineReference];
       *dstLineReference = NextLineReference;
       *dstLine = NextLine;
-      *dstCharacterReference = NextLine->CharacterList.src;
+      if(srcLine->IsEndLine){
+        *dstCharacterReference = NextLine->CharacterList.src;
+      }
+      else{
+        /* line is wrapped. there is no endline to pass so pass first character */
+        *dstCharacterReference = NextLine->CharacterList.GetNodeFirst();
+      }
       return 0;
     }
     else{
@@ -285,6 +316,7 @@ bool _OpenExtraLine(
     LastPrevLine->IsEndLine = 1;
 
     auto LastPrevLineLastCharacterReference = LastPrevLine->CharacterList.GetNodeLast();
+    _BeginOfWrapToPrevLine(&LastPrevLineReference, &LastPrevLineLastCharacterReference);
     auto LastLineCharacterReference = LastLine->CharacterList.src;
     while(LastLineCharacterReference != LastLine->CharacterList.dst){
       _MoveAllCursors(LastLineReference, LastLineCharacterReference, LastPrevLineReference, LastPrevLineLastCharacterReference);
@@ -445,6 +477,16 @@ void _LineSlideBackFromNext(
 }
 
 void _LineIsDecreased(LineReference_t LineReference, _LineList_Node_t *LineNode){
+  /* deleted characters can leave selections empty */
+  auto CursorReference = CursorList.GetNodeFirst();
+  while(CursorReference != CursorList.dst){
+    auto CursorNode = CursorList.GetNodeByReference(CursorReference);
+    if(CursorNode->data.type == CursorType::Selection){
+      _CursorConvertEmptySelectionToFreeStyle(&CursorNode->data);
+    }
+    CursorReference = CursorNode->NextNodeReference;
+  }
+
   auto PrevLineReference = LineNode->PrevNodeReference;
   if(PrevLineReference != LineList.src){
     auto PrevLineNode = LineList.GetNodeByReference(PrevLineReference);
@@ -570,6 +612,7 @@ void _CursorConvertFreeStyleToSelection(
   Cursor->Selection.CharacterReference[0] = Cursor->FreeStyle.CharacterReference;
   Cursor->Selection.LineReference[1] = LineReference;
   Cursor->Selection.CharacterReference[1] = CharacterReference;
+  _CursorConvertEmptySelectionToFreeStyle(Cursor);
 }
 
 void _CursorConvertSelectionToFreeStyle(Cursor_t *Cursor, bool Direction){
