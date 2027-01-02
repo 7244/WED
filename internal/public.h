@@ -668,8 +668,10 @@ void GetLineAndCharacter(
     HintLineReference = LineList.GetNodeByReference(HintLineReference)->NextNodeReference;
     if(HintLineReference == LineList.dst){
       HintLineReference = LineList.GetNodeByReference(HintLineReference)->PrevNodeReference;
-      x = 0xffffffff;
-      break;
+      auto LastLine = &LineList[HintLineReference];
+      *CharacterReference = LastLine->CharacterList.GetNodeLast();
+      *LineReference = HintLineReference;
+      return;
     }
   }
   auto Line = &LineList[HintLineReference];
